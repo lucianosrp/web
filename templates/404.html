@@ -1,8 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="not-found">
-  <h1>404</h1>
-  <p>Page not found.</p>
-  <a href="/">Go home &rarr;</a>
+{%- set blog = get_section(path="blog/_index.md") %}{% set pages = blog.pages %}
+<div class="lost">
+  <div>
+    <p class="kicker">Error 404</p>
+    <h1>Not in<br>the <em>stack</em>.</h1>
+    <p>This page doesn't exist, or it moved. Every post that does exist is in the archive.</p>
+    <a class="go" href="/blog/">Browse the archive →</a>
+  </div>
+  {%- set total = pages | length %}{% set top = pages[:9] %}
+  {%- if total > 0 %}
+  {{ <stack pages={top} active={-1} total={total} offset={0} cls="x" /> }}
+  {%- endif %}
 </div>
 {% endblock %}

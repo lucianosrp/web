@@ -58,14 +58,32 @@ python scripts/gen-og-cards.py
 
 ## Layout
 
+The theme is "Stack": every post is an isometric plate, numbered oldest = 01. It is flat 2D SVG
+drawn when the site builds (no WebGL, no images), with paper/ink colours, a single red accent and
+a light and a dark mode.
+
 - `config.toml` — site settings; `[markdown]` has highlighting, footnotes, anchors.
-- `templates/` — Tera templates (`base.html` handles all `<head>` metadata).
-- `templates/components.html` — Tera components (the `img` figure).
-- `static/style.css` — all styling; colors are CSS variables in `:root` with a
-  `prefers-color-scheme: dark` override. Prose is Newsreader (serif), site chrome and code are
-  Geist Mono.
-- `static/fonts/` — self-hosted woff2 subsets, generated from `scripts/fonts/*.ttf` with
-  `fonttools varLib.instancer` (wght 400–600) + `pyftsubset --flavor=woff2`.
+- `templates/` — Tera 2 templates (`base.html` handles all `<head>` metadata, the header with
+  the theme toggle, and the footer).
+- `templates/components.html` — Tera components (Tera 2 has no macros):
+  - `img`: the figure used by `stage.py`.
+  - `stack`: the isometric plate stack. Used on the home page (latest 12 posts), the post
+    header (up to 9 neighbouring posts) and the 404 page.
+  - `progress`: the 10-plate progress bar on the reading list.
+  - `feed`: the post list grouped by year (archive and tag pages).
+- `static/style.css` — all styling. Colour tokens are CSS variables in `:root`. Dark mode follows
+  `prefers-color-scheme` unless `html[data-theme]` is set by the toggle (saved in
+  `localStorage`, applied before first paint by a small inline script in `base.html`). The plates
+  animate with CSS transforms driven by custom properties (`--k`, `--gap`, `--lift`, `--pull`).
+  Breakpoints: 1200px (post side rail), 960px (one column), 640px (phone).
+- `static/site.js` — theme toggle, and on the home page the interactive stack: hover/focus a row
+  to preview a post, click a plate to pin it (click again to open), tag chips filter, Explode
+  spreads the plates apart. Without JS everything is still a plain link.
+- `static/post.js` — post pages only: copy buttons, footnote popovers, table of contents,
+  reading progress, section bar, `j`/`k`/`c` keys.
+- `static/fonts/` — self-hosted Geist (UI and prose) and Geist Mono (labels and code). Latin-only
+  woff2 subsets, generated from `scripts/fonts/*.ttf` with `fonttools varLib.instancer`
+  (Geist wght 300–600) + `pyftsubset --flavor=woff2`.
 - `static/og/` — generated social cards (see above).
 
 ## Deployment

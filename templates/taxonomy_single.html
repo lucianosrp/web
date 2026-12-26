@@ -1,15 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="tag-posts">
-  <h1>// tag: {{ term.name | lower }}</h1>
-  <ul>
-    {% for page in term.pages %}
-    <li>
-      <a href="{{ page.permalink }}">{{ page.title }}</a>
-      <span class="separator">::</span>
-      <time>{{ page.date | date(format="%Y.%m.%d") }}</time>
-    </li>
-    {% endfor %}
-  </ul>
-</section>
+{%- set n = term.pages | length %}
+<header class="phead">
+  <p class="kicker"><a href="/tags/">Tags</a> · {{ n }} post{% if n != 1 %}s{% endif %}</p>
+  <h1>{{ term.name }}</h1>
+</header>
+{{ <feed pages={term.pages} /> }}
 {% endblock %}

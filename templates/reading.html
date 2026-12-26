@@ -1,38 +1,51 @@
-{% extends "base.html" %} {% block content
-%}
-<section class="reading">
-    <h1>// reading list</h1>
-    {% set data = load_data(path="content/data/books.yaml") %}
-    {% if data.description %}
-    <p class="reading-intro">{{ data.description }}</p>
-    {% endif %}
-    <ul class="books">
-        {% set sorted_books = data.books | sort(attribute="date") | reverse %}
-        {% for book in sorted_books %}
-        <li class="book-item">
-            <div class="book-box">
-                <div class="book-meta">
-                    <time>{{ book.date | date(format="%Y.%m.%d") }}</time>
-                    <strong>{{ book.title }}</strong>
-                    {% if book.author %}
-                    <span class="book-author">by {{ book.author }}</span>
-                    {% endif %} {% if book.progress %} {% set p = book.progress
-                    | int %} {% if p >= 100 %}
-                    <span class="progress-done">[done]</span>
-                    {% else %}
-                    <div class="progress-bar">
-                        <div class="bar-fill" style="width: {{ p }}%"></div>
-                    </div>
-                    {% endif %} {% endif %}
-                </div>
-                {% if book.progress and book.progress | int < 100 %}
-                <div class="bar-text-wrapper">
-                    <span class="bar-text">{{ book.progress }}%</span>
-                </div>
-                {% endif %}
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-</section>
+{% extends "base.html" %}
+{% block content %}
+{%- set data = load_data(path="content/data/books.yaml") %}
+{%- set books = data.books | sort(attribute="date") | reverse %}
+{%- set this_year = now() | date(format="%Y") %}
+{%- set_global n_done = 0 %}{% set_global n_year = 0 %}
+{%- for b in books %}{% if b.progress | default(value=0) | int >= 100 %}{% set_global n_done = n_done + 1 %}{% if b.date | date(format="%Y") == this_year %}{% set_global n_year = n_year + 1 %}{% endif %}{% endif %}{% endfor %}
+{%- set n_reading = books | length - n_done %}
+<header class="phead">
+  <p class="kicker">Reading list · {{ books | length }} entries</p>
+  <h1>{{ section.title | default(value="Reading list") }}</h1>
+  {%- if data.description %}<p class="lede">{{ data.description }}</p>{% endif %}
+</header>
+
+<div class="stats">
+  <div>Logged<b>{{ books | length }}</b></div>
+  <div>Finished<b>{{ n_done }}</b></div>
+  <div>Reading<b>{{ n_reading }}</b></div>
+  <div>Finished in {{ this_year }}<b>{{ n_year }}</b></div>
+</div>
+
+{%- if n_reading > 0 %}
+<h2 class="sub-h"><span>Reading now</span><span>{{ n_reading }} open</span></h2>
+<div class="now">
+  {%- for b in books %}{% set p = b.progress | default(value=0) | int %}{% if p < 100 %}
+  <article>
+    <p class="since">Since {{ b.date | date(format="%Y.%m.%d") }}</p>
+    <h3>{{ b.title }}</h3>
+    {%- if b.author %}<p class="by">{{ b.author }}</p>{% endif %}
+    <div role="progressbar" aria-valuenow="{{ p }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ b.title }}: {{ p }}% read">{{ <progress p={p} /> }}</div>
+    <p class="pc"><span>Progress</span><b>{{ p }}%</b></p>
+  </article>
+  {%- endif %}{% endfor %}
+</div>
+{%- endif %}
+
+<h2 class="sub-h"><span>Log</span><span>Newest first</span></h2>
+<ul class="log">
+  {%- set_global yr = "" %}
+  {%- for b in books %}
+  {%- set y = b.date | date(format="%Y") %}
+  {%- if y != yr %}{% set_global yr = y %}<li class="yr">{{ y }}</li>{% endif %}
+  {%- set p = b.progress | default(value=0) | int %}
+  <li class="book">
+    <time datetime="{{ b.date }}">{{ b.date | date(format="%m.%d") }}</time>
+    <span><span class="t">{{ b.title }}</span>{% if b.author %}<span class="a">{{ b.author }}</span>{% endif %}</span>
+    {%- if p >= 100 %}<span class="s">Done</span>{% else %}<span class="s p">{{ p }}%</span>{% endif %}
+  </li>
+  {%- endfor %}
+</ul>
 {% endblock %}

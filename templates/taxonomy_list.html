@@ -1,13 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="tags-page">
-  <h1>// tags</h1>
-  <ul class="tag-list">
-    {% for term in terms %}
-    <li>
-      <a href="{{ term.permalink }}">{{ term.name }}</a>
-      <span class="count">{{ term.page_count }}</span>
-    {% endfor %}
-  </ul>
-</section>
+<header class="phead">
+  <p class="kicker">{{ terms | length }} tags</p>
+  <h1>Tags</h1>
+</header>
+<ul class="tag-grid">
+  {%- for term in terms | sort(attribute="page_count") | reverse %}
+  <li><a href="{{ term.permalink | safe }}"><span class="nm">{{ term.name }}</span><span class="ct">{{ term.page_count }} post{% if term.page_count != 1 %}s{% endif %}</span></a></li>
+  {%- endfor %}
+</ul>
 {% endblock %}

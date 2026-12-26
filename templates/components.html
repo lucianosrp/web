@@ -9,3 +9,73 @@
   {%- if caption %}<figcaption>{{ caption }}</figcaption>{% endif %}
 </figure>
 {% endcomponent img %}
+
+{#- ===== Isometric drawings for the "Stack" theme =====
+    Plates all share one shape; each only carries --k (its height in the stack) and CSS
+    (style.css, .pl) moves it: --gap spreads the stack, .on pulls a plate out, .up lifts the
+    plates above it. site.js only toggles those classes.
+    Iso projection (30°): P(x, y, z) = ((x - y) * cos30, (x + y) * sin30 - z), plate 220 x 290 x 7.
+    The stack is centred on its middle plate, so the frame height only depends on the count.
+
+    pages: newest first. active: index in pages of the pulled-out plate (-1: none).
+    total + offset: where pages sits in the whole archive, for the plate numbers (oldest post = 01).
+    cls: extra classes on the svg ("x" starts exploded). -#}
+{% component stack(pages, active=0, total=0, offset=0, cls="") %}
+{%- set n = pages | length -%}
+{%- if n > 1 %}{% set gx = 400.0 / (n - 1) %}{% if gx > 46 %}{% set gx = 46 %}{% endif %}{% else %}{% set gx = 46 %}{% endif -%}
+{%- set mid = (n - 1) / 2.0 -%}
+{%- set span = mid * gx -%}
+<svg class="stack {{ cls }}" viewBox="0 0 640 {{ 363 + 2 * span }}" style="--mid:{{ mid }};--gapx:{{ gx }}" aria-hidden="true" focusable="false">
+<g transform="translate(370 {{ 45 + span }})">
+<g class="guides">
+<line x1="0" y1="{{ span + 30 }}" x2="0" y2="{{ -span - 40 }}"/>
+<line x1="190.5" y1="{{ 140 + span }}" x2="190.5" y2="{{ 70 - span }}"/>
+<line x1="-251.1" y1="{{ 175 + span }}" x2="-251.1" y2="{{ 105 - span }}"/>
+<line x1="-60.6" y1="{{ 285 + span }}" x2="-60.6" y2="{{ 215 - span }}"/>
+</g>
+{%- for k in range(end=n) %}
+{%- set i = n - 1 - k %}
+{%- set p = pages[i] %}
+{%- set no = total - offset - i %}
+<a href="{{ p.permalink | safe }}" tabindex="-1" class="pl{% if i == active %} on{% elif i < active %} up{% endif %}" style="--k:{{ k }}" data-i="{{ offset + i }}">
+<title>{{ p.title }}</title>
+<polygon class="rt" points="190.5,103 -60.6,248 -60.6,255 190.5,110"/>
+<polygon class="ft" points="-251.1,138 -60.6,248 -60.6,255 -251.1,145"/>
+<polygon class="tp" points="0,-7 190.5,103 -60.6,248 -251.1,138"/>
+<text class="lab" x="204.5" y="107">{% if no < 10 %}0{% endif %}{{ no }}</text>
+<g class="face"><text class="fd" transform="matrix(.866 .5 -.866 .5 -143.8 104)">{{ p.date | date(format="%Y.%m.%d") }}</text><text class="fn" transform="matrix(.866 .5 -.866 .5 -197.4 135)">{% if no < 10 %}0{% endif %}{{ no }}</text></g>
+</a>
+{%- endfor %}
+</g>
+</svg>
+{% endcomponent stack %}
+
+{#- Reading progress as a small stack of ten plates, filled from the bottom. -#}
+{% component progress(p) %}
+{%- set filled = p / 10.0 | round -%}
+<svg class="isobar" viewBox="-80 -102 144 182" aria-hidden="true" focusable="false">
+{%- for k in range(end=10) %}
+<g transform="translate(0 {{ -10 * k }})"{% if k < filled %} class="fill"{% endif %}><polygon class="rt" points="55.4,28 -17.3,70 -17.3,74 55.4,32"/><polygon class="ft" points="-72.7,38 -17.3,70 -17.3,74 -72.7,42"/><polygon class="tp" points="0,-4 55.4,28 -17.3,70 -72.7,38"/></g>
+{%- endfor %}
+</svg>
+{% endcomponent progress %}
+
+{#- Post list grouped by year (blog archive, tag pages). -#}
+{% component feed(pages) %}
+{%- set_global yr = "" %}
+{%- for p in pages %}
+{%- set y = p.date | date(format="%Y") %}
+{%- if y != yr %}{% if yr != "" %}</ul>{% endif %}{% set_global yr = y %}
+<h2 class="archive-yr">{{ y }}</h2>
+<ul class="feed">
+{%- endif %}
+<li><a href="{{ p.permalink | safe }}">
+  <time datetime="{{ p.date }}">{{ p.date | date(format="%Y.%m.%d") }}</time>
+  <h3>{{ p.title }}</h3>
+  <span class="m">{{ p.reading_time }} min</span>
+  {%- if p.description %}<p>{{ p.description }}</p>{% endif %}
+  {%- set tg = p.taxonomies.tags | default(value=[]) %}{% if tg %}<span class="tg">{{ tg | join(sep=" · ") }}</span>{% endif %}
+</a></li>
+{%- endfor %}
+{%- if yr != "" %}</ul>{% endif %}
+{% endcomponent feed %}

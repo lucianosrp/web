@@ -1,4 +1,60 @@
 {% extends "base.html" %}
 {% block content %}
-{{ section.content | safe }}
+{%- set blog = get_section(path="blog/_index.md") %}
+{%- set pages = blog.pages %}
+{%- set total = pages | length %}
+{%- set top = pages[:12] %}
+<section class="hero">
+  <p class="kicker">Personal log · since 2024</p>
+  <h1>Coding and <em>more</em>.</h1>
+  <p class="lede">A sandbox to practise writing and to sum up what I'm thinking about: Python, Rust, agents and whatever else is on my mind.</p>
+</section>
+
+{%- set tags = get_taxonomy(kind="tags") %}
+<nav class="chips" aria-label="Filter posts by tag" data-chips>
+  <span class="lbl">Filter</span>
+  <a href="/blog/" data-tag="">All</a>
+  {%- for t in tags.items | sort(attribute="page_count") | reverse %}
+  <a href="{{ t.permalink | safe }}" data-tag="{{ t.name }}">{{ t.name }}</a>
+  {%- endfor %}
+</nav>
+
+{%- if total > 0 %}
+{%- set first = pages | first %}
+<div class="deck" data-deck>
+  <div class="deck-l">
+    <article class="card" data-card aria-live="polite">
+      <p class="mono">No. <span data-c="n">{% if total < 10 %}0{% endif %}{{ total }}</span> · <span data-c="d">{{ first.date | date(format="%Y.%m.%d") }}</span> · <span data-c="m">{{ first.reading_time }}</span> min</p>
+      <h2><a href="{{ first.permalink | safe }}" data-c="t">{{ first.title }}</a></h2>
+      <p data-c="x">{% if first.description %}{{ first.description }}{% endif %}</p>
+      <div class="row">
+        <span class="mono" data-c="g">{{ first.taxonomies.tags | default(value=[]) | join(sep=" · ") }}</span>
+        <a class="go" href="{{ first.permalink | safe }}" data-c="u">Read post →</a>
+      </div>
+    </article>
+
+    <section aria-labelledby="archive-label">
+      <div class="lbl lbl-row"><span id="archive-label">Archive</span><span data-count>{{ total }} posts</span></div>
+      <ul class="rows">
+        {%- for p in pages %}
+        {%- set ptags = p.taxonomies.tags | default(value=[]) %}
+        {%- set no = total - loop.index0 %}{% if no < 10 %}{% set nn = "0" ~ no %}{% else %}{% set nn = no %}{% endif %}
+        {%- if p.description %}{% set desc = p.description %}{% else %}{% set desc = p.content | striptags | truncate(length=200) | trim %}{% endif %}
+        <li data-i="{{ loop.index0 }}" data-tags="|{{ ptags | join(sep="|") }}|" data-n="{{ nn }}" data-d="{{ p.date | date(format="%Y.%m.%d") }}" data-m="{{ p.reading_time }}" data-g="{{ ptags | join(sep=" · ") }}" data-x="{{ desc }}"{% if loop.first %} class="on"{% endif %}>
+          <a href="{{ p.permalink | safe }}"><span class="n">{{ nn }}</span><span class="t">{{ p.title }}</span><span class="y">{{ p.date | date(format="%Y") }} · {{ p.reading_time }} min</span></a>
+        </li>
+        {%- endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="stage">
+    <div class="stage-bar">
+      <span class="lbl"><span class="hint-mouse">Hover a post · click a plate to pin it</span><span class="hint-touch">Tap a plate to preview it</span></span>
+      <button type="button" data-explode aria-pressed="false" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/></svg><span>Explode</span></button>
+    </div>
+    {{ <stack pages={top} active={0} total={total} offset={0} /> }}
+  </div>
+</div>
+{%- endif %}
 {% endblock %}
