@@ -78,7 +78,9 @@ a light and a dark mode.
   Breakpoints: 1200px (post side rail), 960px (one column), 640px (phone).
 - `static/site.js` — theme toggle, and on the home page the interactive stack: hover/focus a row
   to preview a post, click a plate to pin it (click again to open), tag chips filter, Explode
-  spreads the plates apart. Without JS everything is still a plain link.
+  spreads the plates apart. Pinning a plate (or hovering the pulled-out one) prerenders that post,
+  since the speculation rules in `base.html` don't see SVG links. Without JS everything is still a
+  plain link.
 - `static/post.js` — post pages only: copy buttons, footnote popovers, table of contents,
   reading progress, section bar, `j`/`k`/`c` keys.
 - `static/fonts/` — self-hosted Geist (UI and prose) and Geist Mono (labels and code). Latin-only

@@ -73,14 +73,40 @@ rows.forEach((r, i) => {
   r.addEventListener("focusout", () => { hover = null; render(); });
 });
 
-// Plates: the first click pins that post in the card, a click on the pulled-out one opens it
-plates.forEach((p, i) => p.addEventListener("click", e => {
-  if (i === (hover ?? sel)) return;
-  e.preventDefault();
-  sel = i; hover = null;
-  if (!matches(i)) setTag("");
-  render();
-}));
+// Prerender the post on the pulled-out plate. The speculation rules in base.html only see
+// HTML <a> links, not the SVG plates, so add a list rule for that one URL. Replacing the
+// script drops the previous prerender, so at most one plate is ever prerendered.
+const canSpec = HTMLScriptElement.supports?.("speculationrules");
+let specEl = null, specUrl = "";
+function preload(i) {
+  const url = rows[i].querySelector("a").href;
+  if (!canSpec || url === specUrl) return;
+  specUrl = url;
+  specEl?.remove();
+  specEl = document.createElement("script");
+  specEl.type = "speculationrules";
+  specEl.textContent = JSON.stringify({ prerender: [{ source: "list", urls: [url] }] });
+  document.head.append(specEl);
+}
+
+// Plates: the first click pins that post in the card (and prerenders it),
+// a click on the pulled-out one opens it
+plates.forEach((p, i) => {
+  const active = () => i === (hover ?? sel);
+  let dwell;
+  p.addEventListener("click", e => {
+    if (active()) return;
+    e.preventDefault();
+    sel = i; hover = null;
+    if (!matches(i)) setTag("");
+    render();
+    preload(i);
+  });
+  // Pulled-out plate: prerender after a short hover, or right away on press
+  p.addEventListener("pointerenter", () => { if (active()) dwell = setTimeout(() => preload(i), 200); });
+  p.addEventListener("pointerleave", () => clearTimeout(dwell));
+  p.addEventListener("pointerdown", () => { if (active()) preload(i); });
+});
 
 // Tag filter: chips become toggle buttons that filter in place
 function setTag(t) {
